@@ -898,6 +898,10 @@
             "named": true
           },
           {
+            "type": "case_label",
+            "named": true
+          },
+          {
             "type": "cast_expression",
             "named": true
           },
@@ -1139,6 +1143,10 @@
           },
           {
             "type": "call_other",
+            "named": true
+          },
+          {
+            "type": "case_label",
             "named": true
           },
           {
@@ -1735,6 +1743,10 @@
       "required": true,
       "types": [
         {
+          "type": "binary_expression",
+          "named": true
+        },
+        {
           "type": "bytes_literal",
           "named": true
         },
@@ -1756,6 +1768,10 @@
         },
         {
           "type": "number_literal",
+          "named": true
+        },
+        {
+          "type": "predefined_macro",
           "named": true
         },
         {
@@ -2285,6 +2301,10 @@
       "multiple": true,
       "required": true,
       "types": [
+        {
+          "type": "identifier",
+          "named": true
+        },
         {
           "type": "predefined_macro",
           "named": true
@@ -9418,6 +9438,10 @@
         "required": true,
         "types": [
           {
+            "type": "concatenated_string",
+            "named": true
+          },
+          {
             "type": "identifier",
             "named": true
           },
@@ -12954,6 +12978,11 @@
   {
     "type": "preproc_directive",
     "named": true
+  },
+  {
+    "type": "preproc_disabled",
+    "named": true,
+    "extra": true
   },
   {
     "type": "private",
