@@ -44,3 +44,6 @@ build.zig.zon linguist-generated
 # Java bindings
 pom.xml linguist-generated
 bindings/java/** linguist-generated
+
+# CRLF test input must keep its CR bytes
+test/corpus/comment_crlf.txt -text

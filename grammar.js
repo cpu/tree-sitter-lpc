@@ -1278,7 +1278,9 @@ export default grammar({
     // C-style line and block comments. Multiline form taken from
     // tree-sitter-c.
     comment: $ => token(choice(
-      seq('//', /(\\(.|\r?\n)|[^\\\n])*/),
+      // lex.c skip_pp_comment continues a `//` comment only when `\` is
+      // directly before LF: `\` CR LF ends it (CRLF files in old mudlibs).
+      seq('//', /(\\(.|\n)|[^\\\n])*/),
       seq('/*', /[^*]*\*+([^/*][^*]*\*+)*/, '/'),
     )),
   },
