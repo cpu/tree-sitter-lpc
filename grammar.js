@@ -631,12 +631,32 @@ export default grammar({
       $.char_literal,
       $.identifier,
       $.predefined_macro,                        // `case 1 .. __INT_MAX__:`
-      seq('-', $.case_label),
-      seq('+', $.case_label),
-      seq('!', $.case_label),
-      seq('~', $.case_label),
+      prec(PREC.UNARY, seq('-', $.case_label)),
+      prec(PREC.UNARY, seq('+', $.case_label)),
+      prec(PREC.UNARY, seq('!', $.case_label)),
+      prec(PREC.UNARY, seq('~', $.case_label)),
       seq('(', $.case_label, ')'),
+      alias($._case_binary, $.binary_expression), // prolang.y `constant`
     )),
+
+    // prolang.y `constant`: integer binary operators fold at compile time
+    // (`case (QUEST_REQ)..(QUEST_REQ * 2 - 1):`).
+    _case_binary: $ => {
+      const table = [
+        ['|', PREC.INCLUSIVE_OR], ['^', PREC.EXCLUSIVE_OR], ['&', PREC.BITWISE_AND],
+        ['==', PREC.EQUAL], ['!=', PREC.EQUAL],
+        ['>', PREC.RELATIONAL], ['>=', PREC.RELATIONAL], ['<', PREC.RELATIONAL], ['<=', PREC.RELATIONAL],
+        ['<<', PREC.SHIFT], ['>>', PREC.SHIFT], ['>>>', PREC.SHIFT],
+        ['+', PREC.ADD], ['-', PREC.ADD],
+        ['*', PREC.MULTIPLY], ['/', PREC.MULTIPLY], ['%', PREC.MULTIPLY],
+      ];
+      return choice(...table.map(([op, p]) =>
+        prec.left(p, seq(
+          field('left', $.case_label),
+          field('operator', op),
+          field('right', $.case_label),
+        ))));
+    },
 
     // ---------------------------------------------------------------------
     // Expressions
