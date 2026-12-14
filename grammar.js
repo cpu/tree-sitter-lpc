@@ -94,7 +94,9 @@ export default grammar({
         $.system_lib_string,
         $.identifier,
       )),
-      token.immediate(/\r?\n/),
+      // `#include <x.h>;` turns up in old mudlib code; lex.c ignores the
+      // rest of the directive line, so a stray `;` is accepted here.
+      token.immediate(/;?[ \t]*\r?\n/),
     ),
 
     system_lib_string: $ => token(seq(
