@@ -35,6 +35,7 @@ export default grammar({
   extras: $ => [
     /\s|\\\r?\n/,
     $.comment,
+    $.preproc_disabled,
   ],
 
   word: $ => $.identifier,
@@ -87,14 +88,24 @@ export default grammar({
     // approximation so editors can navigate). Adapted from tree-sitter-c.
     // ---------------------------------------------------------------------
 
+    // lex.c handle_include expands a leading macro, then appends any macros
+    // or "fragments" that follow on the line: `#include MON "x.c"`.
+    _include_concat: $ => seq(
+      choice($.string_literal, $.identifier),
+      repeat1(choice($.string_literal, $.identifier)),
+    ),
+
     preproc_include: $ => seq(
       preprocessor('include'),
       field('path', choice(
         $.string_literal,
         $.system_lib_string,
         $.identifier,
+        alias($._include_concat, $.concatenated_string),
       )),
-      token.immediate(/\r?\n/),
+      // `#include <x.h>;` turns up in old mudlib code; lex.c ignores the
+      // rest of the directive line, so a stray `;` is accepted here.
+      token.immediate(/;?[ \t]*\r?\n/),
     ),
 
     system_lib_string: $ => token(seq(
@@ -627,12 +638,33 @@ export default grammar({
       $.bytes_literal,
       $.char_literal,
       $.identifier,
-      seq('-', $.case_label),
-      seq('+', $.case_label),
-      seq('!', $.case_label),
-      seq('~', $.case_label),
+      $.predefined_macro,                        // `case 1 .. __INT_MAX__:`
+      prec(PREC.UNARY, seq('-', $.case_label)),
+      prec(PREC.UNARY, seq('+', $.case_label)),
+      prec(PREC.UNARY, seq('!', $.case_label)),
+      prec(PREC.UNARY, seq('~', $.case_label)),
       seq('(', $.case_label, ')'),
+      alias($._case_binary, $.binary_expression), // prolang.y `constant`
     )),
+
+    // prolang.y `constant`: integer binary operators fold at compile time
+    // (`case (QUEST_REQ)..(QUEST_REQ * 2 - 1):`).
+    _case_binary: $ => {
+      const table = [
+        ['|', PREC.INCLUSIVE_OR], ['^', PREC.EXCLUSIVE_OR], ['&', PREC.BITWISE_AND],
+        ['==', PREC.EQUAL], ['!=', PREC.EQUAL],
+        ['>', PREC.RELATIONAL], ['>=', PREC.RELATIONAL], ['<', PREC.RELATIONAL], ['<=', PREC.RELATIONAL],
+        ['<<', PREC.SHIFT], ['>>', PREC.SHIFT], ['>>>', PREC.SHIFT],
+        ['+', PREC.ADD], ['-', PREC.ADD],
+        ['*', PREC.MULTIPLY], ['/', PREC.MULTIPLY], ['%', PREC.MULTIPLY],
+      ];
+      return choice(...table.map(([op, p]) =>
+        prec.left(p, seq(
+          field('left', $.case_label),
+          field('operator', op),
+          field('right', $.case_label),
+        ))));
+    },
 
     // ---------------------------------------------------------------------
     // Expressions
@@ -1275,8 +1307,30 @@ export default grammar({
 
     // C-style line and block comments. Multiline form taken from
     // tree-sitter-c.
+    // `#if 0` ... `#endif` with no `#else`: LDMud skips the body unparsed, so
+    // it may hold unbalanced braces. One nested #if level; any other
+    // directive line inside makes this fail and preproc_if takes over.
+    preproc_disabled: _ => token(seq(
+      /#[ \t]*if[ \t]+0[ \t]*\r?\n/,
+      repeat(choice(
+        /[ \t]*([^#\s][^\r\n]*)?\r?\n/,
+        /[ \t]*#[ \t]*(define|undef|include|pragma|echo|line|error|warning)[^\n]*\n/,
+        seq(
+          /[ \t]*#[ \t]*if(def|ndef)?[^\n]*\n/,
+          repeat(choice(
+            /[ \t]*([^#\s][^\r\n]*)?\r?\n/,
+            /[ \t]*#[ \t]*(define|undef|include|pragma|echo|line|error|warning|else|elif)[^\n]*\n/,
+          )),
+          /[ \t]*#[ \t]*endif[^\n]*\n/,
+        ),
+      )),
+      /[ \t]*#[ \t]*endif[^\n]*/,
+    )),
+
     comment: $ => token(choice(
-      seq('//', /(\\(.|\r?\n)|[^\\\n])*/),
+      // lex.c skip_pp_comment continues a `//` comment only when `\` is
+      // directly before LF: `\` CR LF ends it (CRLF files in old mudlibs).
+      seq('//', /(\\(.|\n)|[^\\\n])*/),
       seq('/*', /[^*]*\*+([^/*][^*]*\*+)*/, '/'),
     )),
   },

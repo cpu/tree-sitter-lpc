@@ -1,0 +1,65 @@
+================================================================================
+Case Labels With Binary Operators
+================================================================================
+
+#define REQ 4
+int f(int x)
+{
+  switch (x)
+  {
+    case (REQ)..(REQ * 2 - 1):
+      return 1;
+    case 1 << 4 | 1:
+      return 2;
+  }
+  return 0;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (preproc_def
+    (identifier)
+    (preproc_arg))
+  (function_definition
+    (non_void_type)
+    (identifier)
+    (parameter_list
+      (parameter
+        (non_void_type)
+        (identifier)))
+    (block
+      (switch_statement
+        (identifier)
+        (switch_case
+          (case_label
+            (case_label
+              (identifier)))
+          (case_label
+            (case_label
+              (binary_expression
+                (case_label
+                  (binary_expression
+                    (case_label
+                      (identifier))
+                    (case_label
+                      (number_literal))))
+                (case_label
+                  (number_literal)))))
+          (return_statement
+            (number_literal)))
+        (switch_case
+          (case_label
+            (binary_expression
+              (case_label
+                (binary_expression
+                  (case_label
+                    (number_literal))
+                  (case_label
+                    (number_literal))))
+              (case_label
+                (number_literal))))
+          (return_statement
+            (number_literal))))
+      (return_statement
+        (number_literal)))))

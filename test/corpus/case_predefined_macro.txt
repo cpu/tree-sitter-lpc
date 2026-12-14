@@ -1,0 +1,36 @@
+================================================================================
+Case Range Up To Predefined Macro
+================================================================================
+
+int f(int x)
+{
+  switch (x)
+  {
+    case 1 .. __INT_MAX__:
+      return 1;
+  }
+  return 0;
+}
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (function_definition
+    (non_void_type)
+    (identifier)
+    (parameter_list
+      (parameter
+        (non_void_type)
+        (identifier)))
+    (block
+      (switch_statement
+        (identifier)
+        (switch_case
+          (case_label
+            (number_literal))
+          (case_label
+            (predefined_macro))
+          (return_statement
+            (number_literal))))
+      (return_statement
+        (number_literal)))))
