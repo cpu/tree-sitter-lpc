@@ -35,6 +35,7 @@ export default grammar({
   extras: $ => [
     /\s|\\\r?\n/,
     $.comment,
+    $.preproc_disabled,
   ],
 
   word: $ => $.identifier,
@@ -1278,6 +1279,26 @@ export default grammar({
 
     // C-style line and block comments. Multiline form taken from
     // tree-sitter-c.
+    // `#if 0` ... `#endif` with no `#else`: LDMud skips the body unparsed, so
+    // it may hold unbalanced braces. One nested #if level; any other
+    // directive line inside makes this fail and preproc_if takes over.
+    preproc_disabled: _ => token(seq(
+      /#[ \t]*if[ \t]+0[ \t]*\r?\n/,
+      repeat(choice(
+        /[ \t]*([^#\s][^\r\n]*)?\r?\n/,
+        /[ \t]*#[ \t]*(define|undef|include|pragma|echo|line|error|warning)[^\n]*\n/,
+        seq(
+          /[ \t]*#[ \t]*if(def|ndef)?[^\n]*\n/,
+          repeat(choice(
+            /[ \t]*([^#\s][^\r\n]*)?\r?\n/,
+            /[ \t]*#[ \t]*(define|undef|include|pragma|echo|line|error|warning|else|elif)[^\n]*\n/,
+          )),
+          /[ \t]*#[ \t]*endif[^\n]*\n/,
+        ),
+      )),
+      /[ \t]*#[ \t]*endif[^\n]*/,
+    )),
+
     comment: $ => token(choice(
       // lex.c skip_pp_comment continues a `//` comment only when `\` is
       // directly before LF: `\` CR LF ends it (CRLF files in old mudlibs).

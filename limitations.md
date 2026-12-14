@@ -101,6 +101,9 @@ productions: `#include`, `#define`, `#if`/`#ifdef`/`#elif`/`#else`/
 - Conditional compilation (`#if BIG_INTS`) is not evaluated, so any
   branch may be parsed; if the branches contain incompatible constructs
   the parser will succeed on one branch and fail on the other.
+  One exception: a literal `#if 0` ... `#endif` with no `#else` is
+  skipped as a single `preproc_disabled` token, as LDMud skips it, so
+  its body may hold anything (old code with unbalanced braces).
 - Backslash-newline line continuation inside a string literal is
   collapsed by `lex.c:8194` (the same path that strips
   backslash-newline outside strings). Files that split a long
