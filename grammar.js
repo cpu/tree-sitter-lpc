@@ -629,6 +629,7 @@ export default grammar({
       $.bytes_literal,
       $.char_literal,
       $.identifier,
+      $.predefined_macro,                        // `case 1 .. __INT_MAX__:`
       seq('-', $.case_label),
       seq('+', $.case_label),
       seq('!', $.case_label),
