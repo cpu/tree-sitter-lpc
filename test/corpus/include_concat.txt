@@ -1,0 +1,17 @@
+================================================================================
+Include Macro Followed By String
+================================================================================
+
+#define MON "/d/area/mon/"
+#include MON "orc.h"
+
+--------------------------------------------------------------------------------
+
+(source_file
+  (preproc_def
+    (identifier)
+    (preproc_arg))
+  (preproc_include
+    (concatenated_string
+      (identifier)
+      (string_literal))))

@@ -88,12 +88,20 @@ export default grammar({
     // approximation so editors can navigate). Adapted from tree-sitter-c.
     // ---------------------------------------------------------------------
 
+    // lex.c handle_include expands a leading macro, then appends any macros
+    // or "fragments" that follow on the line: `#include MON "x.c"`.
+    _include_concat: $ => seq(
+      choice($.string_literal, $.identifier),
+      repeat1(choice($.string_literal, $.identifier)),
+    ),
+
     preproc_include: $ => seq(
       preprocessor('include'),
       field('path', choice(
         $.string_literal,
         $.system_lib_string,
         $.identifier,
+        alias($._include_concat, $.concatenated_string),
       )),
       // `#include <x.h>;` turns up in old mudlib code; lex.c ignores the
       // rest of the directive line, so a stray `;` is accepted here.
